@@ -9,6 +9,7 @@ const PLACES: Place[] = ["Sala Lux", "Terraza Garden", "Terraza Summer", "Osa Ma
 type Booking = {
   people: number; day: string; time: string; place: Place | null; days: string[]; slots: string[];
   setPeople: (n: number) => void; setDay: (d: string) => void; setTime: (t: string) => void; setPlace: (p: Place | null) => void;
+  prepare: (r: { people: number; day: string; time: string; place: Place | null }) => void;
   open: () => void; needsTeam: boolean; message: string;
 };
 const Ctx = createContext<Booking | null>(null);
@@ -51,13 +52,16 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     if (max && people > max) setPeopleRaw(max);
   };
 
+  // Lo usa el asistente: cambia la única reserva en curso, no crea otra.
+  const prepare: Booking["prepare"] = (r) => { setPeopleRaw(r.people); setDay(r.day); setTime(r.time); setPlaceRaw(r.place); };
+
   const needsTeam = people > 8 || Boolean(place && VIP_CAPACITY[place]);
   const message = day
     ? `Hola, me gustaría reservar en Shisha Lux${place ? ` (${place})` : ""} para ${personas(people)}, el ${fmtDay(day, { weekday: "long", day: "numeric", month: "long" })} a las ${time}. ¿Tenéis disponibilidad?`
     : "Hola, me gustaría reservar en Shisha Lux.";
 
   return (
-    <Ctx.Provider value={{ people, day, time, place, days, slots, setPeople, setDay, setTime, setPlace, open: () => setDialog(true), needsTeam, message }}>
+    <Ctx.Provider value={{ people, day, time, place, days, slots, setPeople, setDay, setTime, setPlace, prepare, open: () => setDialog(true), needsTeam, message }}>
       {children}
       {dialog && day && <BookingDialog onClose={() => setDialog(false)} />}
     </Ctx.Provider>

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { HOURS_TABLE, LOGO, openStatus } from "@/lib/local";
+import { OPEN_CHAT } from "./assistant";
 import { BookButton } from "./booking";
 
 /** El logo oficial trae las letras oscuras: se conserva el diamante dorado y se aclara el texto. */
@@ -21,7 +22,7 @@ export function Nav() {
   return (
     <header className={`nav${solid ? " solid" : ""}${menu ? " open" : ""}`}>
       <a className="logo" href="#inicio" onClick={() => setMenu(false)}><Logo /></a>
-      <nav id="menu" aria-label="Principal">{links.map(([h, l]) => <a key={h} href={h} onClick={() => setMenu(false)}>{l}</a>)}</nav>
+      <nav id="menu" aria-label="Principal">{links.map(([h, l]) => <a key={h} href={h} onClick={() => setMenu(false)}>{l}</a>)}<button type="button" onClick={() => { setMenu(false); window.dispatchEvent(new Event(OPEN_CHAT)); }}>Asistente</button></nav>
       <BookButton className="btn-amber nav-book">Reservar</BookButton>
       <button type="button" className="nav-menu" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((v) => !v)}>{menu ? "Cerrar" : "Menú"}</button>
     </header>
