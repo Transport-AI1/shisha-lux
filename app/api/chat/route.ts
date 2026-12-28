@@ -1,4 +1,5 @@
-import { LINKS, SYSTEM, TOOLS, contexto, validar, type Enlace, type Reserva } from "@/lib/asistente";
+import { LINKS, SYSTEM, TOOLS, contexto, type Enlace } from "@/lib/asistente";
+import { validar, type Reserva } from "@/lib/reserva";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,6 +10,9 @@ const MODELS = [
   { model: "openai/gpt-5-mini", reasoning_effort: "low" },
   { model: "google/gemini-2.5-flash", reasoning_effort: "none" },
 ];
+// Si Vercel dice que la IA no está activada, no se vuelve a intentar en 10 minutos y contesta el asistente propio.
+let offUntil = 0;
+const off = () => new Response('{"off":true}\n', { headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" } });
 const GATEWAY = process.env.AI_GATEWAY_URL ?? "https://ai-gateway.vercel.sh/v1";
 
 type Turn = { from: "lux" | "you"; text: string; booking?: Reserva };
@@ -49,6 +53,7 @@ function toMessages(turns: Turn[]) {
 }
 
 async function connect(token: string, messages: object[]) {
+  let denied = 0;
   for (const m of MODELS) {
     try {
       const r = await fetch(`${GATEWAY}/chat/completions`, {
@@ -58,11 +63,13 @@ async function connect(token: string, messages: object[]) {
         signal: AbortSignal.timeout(20000),
       });
       if (r.ok && r.body) return r.body;
+      if ([401, 402, 403].includes(r.status)) denied++;
       console.error("asistente", m.model, r.status, (await r.text()).slice(0, 300));
     } catch (e) {
       console.error("asistente", m.model, e instanceof Error ? e.name : "error");
     }
   }
+  if (denied === MODELS.length) offUntil = Date.now() + 600e3;
   return null;
 }
 
@@ -74,9 +81,9 @@ export async function POST(req: Request) {
   if (!turns) return Response.json({ error: "mensaje" }, { status: 400 });
   // En Vercel la credencial llega sola en cada petición: no hay ninguna clave guardada.
   const token = process.env.AI_GATEWAY_API_KEY ?? req.headers.get("x-vercel-oidc-token") ?? process.env.VERCEL_OIDC_TOKEN;
-  if (!token) return Response.json({ error: "sin-ia" }, { status: 503 });
+  if (!token || Date.now() < offUntil) return off();
   const body = await connect(token, [{ role: "system", content: SYSTEM }, { role: "system", content: contexto() }, ...toMessages(turns)]);
-  if (!body) return Response.json({ error: "sin-ia" }, { status: 503 });
+  if (!body) return off();
 
   const enc = new TextEncoder();
   const out = new ReadableStream<Uint8Array>({
