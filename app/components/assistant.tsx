@@ -1,13 +1,12 @@
 "use client";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ADDRESS, HOURS_TABLE, MAPS, PHONE, fmtDay, openStatus, whatsapp } from "@/lib/local";
-import { useBooking, type Place } from "./booking";
+import { MAPS, fmtDay, openStatus, whatsapp } from "@/lib/local";
+import type { Reserva } from "@/lib/reserva";
+import { responder, type Action, type Msg } from "@/lib/respuestas";
+import { useBooking } from "./booking";
 
-type Action = "book" | "vip" | "menu" | "map" | "chat";
-type Reserva = { people: number; day: string; time: string; place: Place | null };
-type Msg = { from: "lux" | "you"; text: string; action?: Action; booking?: Reserva };
 const LINK: Record<string, Action> = { carta: "menu", mapa: "map", whatsapp: "chat" };
-const HELLO: Msg = { from: "lux", text: "Hola, soy el asistente de Shisha Lux. Pregúntame lo que quieras o dime cuántos sois, qué día y a qué hora, y te preparo la reserva." };
+const HELLO: Msg = { from: "lux", text: "Hola, soy el asistente de Shisha Lux. Pregúntame por la carta, el horario o las salas, o dime cuántos sois, qué día y a qué hora, y te preparo la reserva." };
 const SAVED = "lux-chat";
 export const OPEN_CHAT = "lux:chat";
 const IDEAS = [
@@ -16,21 +15,6 @@ const IDEAS = [
   ["Plan para un grupo", "Somos un grupo grande, ¿qué sala nos va mejor?"],
   ["Ver un partido", "¿Se puede ver el fútbol ahí?"],
 ];
-
-/** Respuestas de reserva: solo si la IA no está disponible. */
-function answer(q: string): Msg {
-  const s = q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const say = (text: string, action?: Action): Msg => ({ from: "lux", text, action });
-  if (/osa mayor|billar|dard/.test(s)) return say("Osa Mayor es la sala VIP grande: hasta 20 personas, con billar, dardos y PlayStation 5.", "vip");
-  if (/osa menor|futbolin|vip|privad|cumple/.test(s)) return say("Hay dos salas VIP. Osa Mayor, hasta 20 personas, con billar, dardos y PS5. Osa Menor, hasta 8, con tele, PS5 y futbolín.", "vip");
-  if (/reserv|mesa|disponib|grupo/.test(s)) return say("Elige cuántos sois, el día y la hora, y te enseño las mesas libres.", "book");
-  if (/horar|abri|abre|cerr|cierr|cuando/.test(s)) return say(`${openStatus().text}.\n\n${HOURS_TABLE.map((h) => `${h.label}: ${h.hours}`).join("\n")}`);
-  if (/donde|direc|ubic|llegar|aparc/.test(s)) return say(`Estamos en ${ADDRESS}.`, "map");
-  if (/futbol|partido|liga|champions/.test(s)) return say("Los partidos se ven en la Sala Lux, que tiene 5 pantallas. En los grandes conviene reservar.", "book");
-  if (/cachimb|shisha|sabor|tabaco/.test(s)) return say("Las cachimbas de sabores rubios y nuevos sabores cuestan 15 €. Las Black y Lux Fusión, 18 €.", "menu");
-  if (/comida|hambur|carta|comer|pizza|bebida|coctel|cocktail|mojito|precio|batido/.test(s)) return say("Hay pizzas, hamburguesas, cócteles, mojitos, batidos y mucho más. En la carta tienes todos los precios.", "menu");
-  return say(`Eso prefiero que te lo confirme el equipo. Escríbeles o llama al ${PHONE}.`, "chat");
-}
 
 export default function Assistant() {
   const b = useBooking();
@@ -58,6 +42,7 @@ export default function Assistant() {
     try { const s = JSON.parse(sessionStorage.getItem(SAVED) ?? "null"); if (Array.isArray(s) && s.length > 1) setMsgs(s); } catch {}
   }, []);
   useEffect(() => { if (!busy && msgs.length > 1) try { sessionStorage.setItem(SAVED, JSON.stringify(msgs.slice(-30))); } catch {} }, [msgs, busy]);
+  const noAI = useRef(false);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [msgs, open, busy]);
 
@@ -69,6 +54,7 @@ export default function Assistant() {
     const show = () => setMsgs([...history, reply]);
     setMsgs(history); setText(""); setBusy(true);
     try {
+      if (noAI.current) throw new Error("sin-ia");
       const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-14) }) });
       if (!r.ok || !r.body) throw new Error(String(r.status));
       const reader = r.body.getReader(), dec = new TextDecoder();
@@ -80,6 +66,7 @@ export default function Assistant() {
         buf = lines.pop() ?? "";
         for (const line of lines.filter(Boolean)) {
           const e = JSON.parse(line);
+          if (e.off) { noAI.current = true; throw new Error("sin-ia"); }
           if (e.fail) throw new Error("fail");
           if (e.text) reply = { ...reply, text: (reply.text + e.text).replace(/\*\*/g, "") };
           if (e.replace) reply = { from: "lux", text: e.replace };
@@ -90,7 +77,12 @@ export default function Assistant() {
         if (done) break;
       }
       if (!reply.text && !reply.booking) throw new Error("vacío");
-    } catch { reply = answer(q); show(); }
+    } catch {
+      // Sin IA disponible: contesta el asistente propio, con las mismas reglas de reserva.
+      reply = { from: "lux", ...responder(q, msgs) };
+      if (reply.booking) b.prepare(reply.booking);
+      show();
+    }
     setBusy(false);
   };
   const submit = (e: FormEvent) => { e.preventDefault(); void ask(text); };
@@ -134,7 +126,7 @@ export default function Assistant() {
             <input autoFocus value={text} maxLength={600} onChange={(e) => setText(e.target.value)} placeholder="Escribe tu pregunta" aria-label="Tu pregunta" />
             <button disabled={busy}>Enviar</button>
           </form>
-          <p className="chat-note">Responde una IA y puede equivocarse. No escribas datos personales.</p>
+          <p className="chat-note">Respuestas automáticas: pueden fallar. No escribas datos personales.</p>
         </section>
       )}
       <button type="button" className="chat-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Asistente</button>
