@@ -4,6 +4,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { sections } from "@/lib/carta";
 import { whatsapp } from "@/lib/local";
+import Assistant from "../components/assistant";
 import { BookButton, BookingProvider } from "../components/booking";
 import { Logo, MobileBook } from "../components/chrome";
 
@@ -116,6 +117,7 @@ export default function CartaPage() {
         <p>Venta y consumo de tabaco y alcohol solo para mayores de 18 años. Fumar perjudica la salud.</p>
       </footer>
       <MobileBook always />
+      <Assistant />
     </BookingProvider>
   );
 }
