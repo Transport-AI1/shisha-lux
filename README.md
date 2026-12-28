@@ -1,16 +1,19 @@
-# Shisha Lux — demo de Transport AI
+# Shisha Lux
 
-Web de demostración para Shisha Lux, Rivas-Vaciamadrid.
+Web de Shisha Lux (Rivas-Vaciamadrid): portada 3D, motor de reservas y carta.
 
-Incluye una web responsive con fotografías de la web oficial, secciones de Sala Lux, terrazas, salas VIP y experiencia, además de un asistente informativo de demostración.
-
-El asistente responde con información guiada y deja claro que la reserva automática y la integración de Voiceflow son futuras, no funciones activas.
+- `lib/hookah-scene.ts`: escena 3D (three.js). Las cachimbas se generan por código, sin modelos externos.
+- `app/components/booking.tsx`: motor de reservas. Hasta 8 personas abre CoverManager con día, hora y personas ya elegidos. Grupos de 9 o más y salas VIP van a WhatsApp con el mensaje escrito.
+- `lib/carta.ts`: platos y precios.
+- `lib/local.ts`: horarios, teléfono, dirección y enlaces.
 
 ## Desarrollo
-npm install
-npm run dev
+    npm install
+    npm run dev
 
 ## Producción
-npm run build
+    npm run build
 
-Antes de publicar una web comercial definitiva, confirmar autorización de uso de las fotografías con Shisha Lux.
+Variables opcionales, solo para las valoraciones de la carta: `DATABASE_URL`, `NEXTAUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. Sin ellas, las estrellas no se muestran.
+
+Antes de publicar: confirmar con Shisha Lux el uso de sus fotos y logo, y quitar `robots: noindex` de `app/layout.tsx`.
