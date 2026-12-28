@@ -31,7 +31,7 @@ h2{font-size:clamp(31px,4.8vw,70px)}
 .logo-mark{display:grid}.logo-mark img{grid-area:1/1;width:118px;height:auto;clip-path:inset(0 0 37% 0)}
 .logo-mark img+img{clip-path:inset(63% 0 0 0);filter:brightness(0) invert(1)}
 .nav nav{display:flex;gap:30px;margin-left:auto;font-size:15px;font-weight:500}
-.nav nav a{padding:12px 0}.nav nav a:hover{color:var(--ice)}
+.nav nav a,.nav nav button{padding:12px 0}.nav nav button{background:none;border:0;font:inherit;text-align:left}.nav nav a:hover,.nav nav button:hover{color:var(--ice)}
 .nav-menu{display:none;background:none;border:0;padding:12px 0;font-weight:600}
 
 /* Portada 3D */
@@ -152,16 +152,30 @@ h2{font-size:clamp(31px,4.8vw,70px)}
 .assistant.away{visibility:hidden}
 .chat-toggle{min-height:46px;padding:0 20px;border-radius:6px;border:1px solid #3b5264;background:var(--night-2);font-weight:600}
 .chat-toggle:hover{border-color:var(--ice)}
-.chat{width:min(370px,calc(100vw - 32px));height:min(500px,calc(100dvh - 170px));display:flex;flex-direction:column;background:var(--night-2);border:1px solid #2b3f50;border-radius:12px;overflow:hidden}
+.chat{color-scheme:dark;width:min(420px,calc(100vw - 32px));height:min(640px,calc(100dvh - 130px));display:flex;flex-direction:column;background:var(--night-2);border:1px solid #2b3f50;border-radius:12px;overflow:hidden}
+.chat-head{display:flex;align-items:center;gap:16px;padding:12px 16px;border-bottom:1px solid #2b3f50}
+.chat-head div{margin-right:auto;line-height:1.3}.chat-head b{display:block;font:500 15px/1.4 var(--head);letter-spacing:-.02em}.chat-head small{font-size:14px;color:var(--ice)}
+.chat-head button{background:none;border:0;padding:12px 0;font-size:15px;color:var(--mute)}.chat-head button:hover{color:var(--ink)}.chat-head .chat-x{color:var(--ink);font-weight:600}
+.assistant.open .chat-toggle{display:none}
 .chat-log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
 .msg{max-width:88%;padding:11px 14px;border-radius:10px;white-space:pre-line;font-size:16px;line-height:1.45;background:#132131}
 .msg.you{align-self:flex-end;background:#d7f4fb;color:#04202b}
 .msg a,.msg button{display:block;margin-top:8px;padding:5px 0;background:none;border:0;color:var(--ice);font-weight:600;text-decoration:underline;text-underline-offset:4px}
-.chat-quick{display:flex;gap:6px;overflow-x:auto;padding:0 16px 12px;scrollbar-width:none}
-.chat-quick button{flex:none;background:none;border:1px solid #34495b;border-radius:6px;padding:7px 12px;font-size:15px}
+.chat-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 14px}
+.chat-quick button{background:none;border:1px solid #34495b;border-radius:6px;min-height:46px;padding:7px 12px;font-size:15px;font-weight:500;text-align:left}.chat-quick button:hover{border-color:var(--ice);color:var(--ice)}
 .chat form{display:flex;border-top:1px solid #2b3f50}
 .chat input{flex:1;min-width:0;background:none;border:0;padding:15px 16px;font-size:16px}.chat input:focus-visible{outline-offset:-3px}
 .chat form button{background:none;border:0;color:var(--ice);font-weight:600;padding:0 16px}
+.chat form button:disabled{opacity:.45}
+.chat-note{margin:0;padding:0 16px 10px;font-size:13px;line-height:1.35;color:#9fb3c2}
+.msg .chat-book{display:flex;flex-direction:column;gap:2px;min-width:210px}
+.chat-book b{font-size:18px;font-weight:600}.chat-book small{font-size:14px;color:#a9bccb}
+.msg .chat-book button{margin:10px 0 6px;padding:11px 14px;border-radius:6px;background:var(--amber);color:#1a1005;text-decoration:none;text-align:center}
+.chat-book.old{opacity:.6}
+.typing{display:flex;gap:5px;padding:16px 14px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--ice);animation:typing 1s infinite alternate}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes typing{from{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none}}
 
 /* Carta */
 .menu{padding:140px var(--pad) 90px}
@@ -194,11 +208,11 @@ h2{font-size:clamp(31px,4.8vw,70px)}
   .menu-top nav{display:none}
   .nav:not(.menu-top) nav{display:none}
   .nav.open nav{display:flex;flex-direction:column;gap:0;position:absolute;inset:100% 0 auto;background:var(--night);padding:8px var(--pad) 26px;height:calc(100dvh - 72px);font:300 25px/1.3 var(--head)}
-  .nav.open nav a{padding:18px 0;border-bottom:1px solid var(--line)}
+  .nav.open nav a,.nav.open nav button{padding:18px 0;border-bottom:1px solid var(--line)}
   .mobile-book.show{display:block;position:fixed;z-index:24;inset:auto 0 0;padding:10px var(--pad) max(10px,env(safe-area-inset-bottom));background:rgba(3,6,11,.94)}
   .mobile-book .btn-amber{width:calc(100% - 112px);min-height:56px;font-size:18px}
-  .mobile-book.full .btn-amber{width:100%}
-  .assistant{right:var(--pad);bottom:max(10px,env(safe-area-inset-bottom))}.chat-toggle{min-height:56px;width:102px;padding:0}.chat{margin-bottom:10px}
+  .assistant{right:var(--pad);bottom:max(10px,env(safe-area-inset-bottom))}.chat-toggle{min-height:56px;width:102px;padding:0}
+  .assistant.open{z-index:40;inset:64px 0 0;align-items:stretch}.assistant.open .chat{width:100%;height:auto;flex:1;min-height:0;border-width:1px 0 0;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}
   .hero{padding-bottom:20px}
   .hero-foot{gap:18px}.hero-copy p{font-size:16px;margin-top:6px;text-wrap:balance}
   .dock{grid-template-columns:.8fr 1.35fr 1fr;row-gap:7px}
@@ -222,7 +236,7 @@ h2{font-size:clamp(31px,4.8vw,70px)}
 @media(max-height:700px) and (min-width:861px){.hero-copy p{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 @media print{
-  body,html{background:#fff;color:#000;padding:0}.nav,.menu-cats,.mobile-book,.menu-head>div,.stars,.menu-section li img,.foot{display:none!important}
+  body,html{background:#fff;color:#000;padding:0}.nav,.assistant,.menu-cats,.mobile-book,.menu-head>div,.stars,.menu-section li img,.foot{display:none!important}
   .menu{padding:0}.menu-section{padding:18px 0;border-color:#bbb}.menu-section li{padding:5px 0;break-inside:avoid;border-color:#ddd}
   .menu-title{position:static}.menu-title p,.menu-section li p,.menu-section em{color:#333}.menu-head h1{font-size:44px}.menu-title h2{font-size:21px}.menu-section h3,.menu-section b{font-size:13px}.menu-section li p{font-size:11px}
 }
